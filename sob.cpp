@@ -1,5 +1,6 @@
 #include "sob.hpp"
 #include <cstdio>
+#include <vector>
 
 struct GxxContext
 {
@@ -29,7 +30,15 @@ struct Sob
     using Dependent = std::tuple<SobSource>;
     static constexpr sopho::StaticString target{"sob"};
 };
-
+struct MainSource
+{
+    static constexpr sopho::StaticString source{"src/main.cpp"};
+};
+struct Main
+{
+    using Dependent = std::tuple<MainSource>;
+    static constexpr sopho::StaticString target{"main"};
+};
 #if defined(_MSC_VER)
 using CxxContext = ClContext;
 #elif defined(__GNUC__)
@@ -39,7 +48,11 @@ using CxxContext = GxxContext;
 
 int main()
 {
-    auto commands = sopho::CxxToolchain<CxxContext>::CxxBuilder<Sob>::build();
+    auto commands_sob = sopho::CxxToolchain<CxxContext>::CxxBuilder<Sob>::build();
+    auto commands_main = sopho::CxxToolchain<CxxContext>::CxxBuilder<Main>::build();
+    std::vector<sopho::CompileCommand> commands;
+    commands.assign(commands_sob.begin(), commands_sob.end());
+    commands.insert(commands.end(), commands_main.begin(), commands_main.end());
     sopho::write_compile_commands_json("compile_commands.json", commands);
     return 0;
 }
