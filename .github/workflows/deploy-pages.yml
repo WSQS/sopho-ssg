@@ -1,0 +1,52 @@
+name: Deploy to Github Pages
+
+on:
+    push:
+        branches: ["master"]
+    pull_request:
+        branches: ["master"]
+    workflow_dispatch:
+
+jobs:
+    export_web:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        name: Export Web
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup sob.hpp and build
+              run: | 
+                g++ ./sob.cpp -o sob
+                ./sob
+
+            - name: Execute sopho-ssg
+              run: |
+                  ./main output
+
+            - name: Upload Pages artifact
+              uses: actions/upload-pages-artifact@v5
+              with:
+                  path: output
+
+    deploy:
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        needs: export_web
+        runs-on: ubuntu-latest
+        name: Deploy to GitHub Pages
+
+        permissions:
+            pages: write
+            id-token: write
+
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+
+        steps:
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v5
